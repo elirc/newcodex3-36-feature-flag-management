@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Environment {
+  id      String @id @default(cuid())
+  key     String @unique
+  name    String
+  sdkKeys SdkKey[]
+  flags   Flag[]
+}
+
+model Flag {
+  id            String      @id @default(cuid())
+  environmentId String
+  environment   Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  key           String
+  description   String
+  enabled       Boolean     @default(false)
+  rollout       Int         @default(0)
+  rules         Json
+  auditEvents   AuditEvent[]
+
+  @@unique([environmentId, key])
+}
+
+model SdkKey {
+  id            String      @id @default(cuid())
+  environmentId String
+  environment   Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  keyHash       String
+  createdAt     DateTime    @default(now())
+}
+
+model AuditEvent {
+  id        String   @id @default(cuid())
+  flagId    String
+  flag      Flag     @relation(fields: [flagId], references: [id], onDelete: Cascade)
+  actorId   String
+  action    String
+  payload   Json
+  createdAt DateTime @default(now())
+}
